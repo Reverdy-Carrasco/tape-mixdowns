@@ -32,7 +32,18 @@ If the unit does not start, hold `Help` at boot to disable all packs, then delet
 - A new or copied tape starts with two empty sides.
 - An imported side is cut without a warning where the 12 minutes end. If side B lasts 6:10, side A stops at 5:50.
 - Deleting `side_a.wav` or `side_b.wav` from a tape's folder empties that side and frees its time.
-- It covers the unit's own eight tapes, not extra tapes added by other packs.
+- It covers the unit's own eight tapes. See below for `vtape`.
+
+### With vtape
+
+The extra tapes of [vtape](https://github.com/atticusmas/open-field-vtape) have no mixdowns of their own: the memory has room for eight pairs of sides. While one of them is loaded, the sides of the tape whose slot it uses are locked:
+
+- the `COM` page shows two empty sides, and a recording stops as soon as it starts;
+- over MTP, that slot's folder shows no sides and refuses them. In the `mixdown` folder, a side you copy in is not kept.
+
+Load the slot's own tape again, and its two sides are back. To make a mixdown of an extra tape, first copy it into one of the eight slots with `CLONE`.
+
+Before you remove vtape, load the slot's own tape, as vtape's README says. Otherwise the slot counts as another tape, and a new mixdown there replaces both sides.
 
 ### If you remove the pack
 
@@ -40,14 +51,15 @@ The unit shows the two original sides again, six minutes each. The other sides s
 
 ## State
 
-**Version 6, 30 December 2026.** Validated on one OP-1 Field with a Linux computer: a side of more than seven minutes recorded, played to its end, copied out and copied into another tape.
+**Version 7, 30 December 2026.** Version 7 adds the lock for vtape. Version 6 was validated on one OP-1 Field with a Linux computer: a side of more than seven minutes recorded, played to its end, copied out and copied into another tape.
 
 Also tested in the [op1emu](https://github.com/atticusmas/op1emu) emulator:
 
 - recordings up to 9:59, stopped at the limit;
 - imports of 9:30 and 2:20, compared with the original;
 - tapes changed, copied and erased, a restart, and the pack removed then put back;
-- 18 other packs installed.
+- 18 other packs installed (version 6);
+- with vtape 8: sides recorded, an extra tape loaded, recordings and imports tried on it, a restart, then the slot's own tape loaded again. Its sides were unchanged, byte for byte.
 
 Not tested: Windows and macOS, and a power cut during a recording.
 
@@ -55,7 +67,7 @@ Not tested: Windows and macOS, and a power cut during a recording.
 
 The unit's memory has a gigabyte between tape 8 and the clipboard. The OS uses two places of 64 MiB in it, one for each side. The fourteen others are never named, read or written by OS 1.7.3 or its bootloader, and they were empty on our unit. That makes two places for each tape.
 
-The pack points the OS to the two places of the loaded tape. A side longer than 6:20 goes on at the end of the other side's place, from the end backwards, so the two never meet within 12 minutes. The lengths are in the pack's own folder, and each tape's file holds a number that ties it to its sides.
+The pack points the OS to the two places of the loaded tape. A side longer than 6:20 goes on at the end of the other side's place, from the end backwards, so the two never meet within 12 minutes. The lengths are in the pack's own folder, and each tape's file holds a number that ties it to its sides. To know when one of vtape's tapes is loaded, the pack reads vtape's own small file, `user/pf/vtape/cur.bin`.
 
 It changes ten places of OS 1.7.3:
 

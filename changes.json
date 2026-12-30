@@ -1,3 +1,4 @@
 {"changes": [
+  {"version": 7, "date": "2026-12-30", "items": ["Fixed: with vtape, a mixdown made on an extra tape no longer replaces the sides of the tape in that slot."]},
   {"version": 6, "date": "2026-12-30", "items": ["New: each tape has its own mixdown sides A and B.", "New: a side lasts up to 9:59, both together up to 12:00.", "New: over MTP, the sides are in the tape's folder, to copy both ways.", "New: the COM page shows the groove being cut while you record."]}
 ]}

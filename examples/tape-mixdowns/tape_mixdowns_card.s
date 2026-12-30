@@ -22,7 +22,7 @@ op1f_card_tape_mixdowns_level:
 .global op1f_card_tape_mixdowns
 .type op1f_card_tape_mixdowns, STT_OBJECT
 op1f_card_tape_mixdowns:
-    .long 0x44524143, 64, 7, 6
+    .long 0x44524143, 64, 7, 7
     .ascii "tape mixdowns"
     .fill 3, 1, 0
     .long mixdowns_frame

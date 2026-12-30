@@ -23,4 +23,6 @@ In MTP mode, the folder of a tape shows `side_a.wav` and `side_b.wav`.
 
 - The two mixdowns you already had go to the tape loaded when the pack first starts.
 - A new or copied tape starts with two empty sides.
+- With the pack `vtape`: its extra tapes have no mixdowns. While one is loaded, COM shows two empty sides and does not record. The sides of the slot's own tape are safe, and come back with it.
+- Before you remove `vtape`, load the slot's own tape.
 - Before you remove the pack, copy out your long sides and those of your other tapes. Without it, the unit only shows the two original sides, six minutes each.

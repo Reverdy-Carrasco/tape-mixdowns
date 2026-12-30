@@ -14,6 +14,10 @@
 // half as TE wrote them; what is longer goes into the other side's half, from that half's end down, 64 KiB at a time. The
 // two never meet while both together stay below 128 MiB (12:40), and a side of six minutes stands as it always did.
 //
+// A tape of vtape's library stands in one of the eight places and has no sides of its own: there is no room for them. While
+// one is there, the place's two sides are kept for the place's own tape: the output page shows two empty sides, a recording
+// stops as it starts, and nothing comes in from the computer.
+//
 // In the disk mode a tape's folder also shows its recorded sides, takes others, and lets go of one that is deleted.
 #include "build_r6e_card.h"
 typedef unsigned int u32;
@@ -47,6 +51,13 @@ typedef int (*SideIo)(int part, u32 at, u32 bytes, void* data);
 #define JSON_INT      ((int (*)(const void*))0x8c084840u)
 #define JSON_END      ((void (*)(void*))0x8c0844e0u)
 
+#define FILE_SIZE     ((int (*)(const char*))0x8c051f9cu)          // -1: no file
+#define FILE_FOPEN    ((int (*)(const char*, const char*))0x8fcba988u)
+#define FILE_READ     ((int (*)(void*, u32, u32, int))0x8fcba954u)
+#define FILE_FCLOSE   ((int (*)(int))0x8fcba8acu)
+#define TAPE_READ     0x8d500688u                                 // the read of a partition, where vtape answers for its tapes
+enum { TAPE_READ_STOCK = 0x0003e800, VTAPE_MARK = 0x43545656, VTAPES = 16 };
+
 enum { PLACES = 8, FUNCTIONS = 12, FIRST = 24576, STEP = 128, MARK = 0x3158494d, NO = -1 };
 enum { HALF = 0x4000000, HALF_FRAMES = HALF / 4, BLOCK = 0x10000 };
 enum { STOCK_FRAMES = 15876000, FACE_FRAMES = 599 * 44100, BOTH_FRAMES = 720 * 44100 + 22050 };   // 6:00, 9:59, 12:00 and the few frames a take runs on
@@ -64,6 +75,7 @@ static volatile u32 dirty;                                        // kept is new
 static volatile u32 told;                                         // 1 a tape loaded, 2 one made (new or a copy)
 static int here = NO;                                             // the place whose pair the firmware has
 static u32 number[PLACES];                                        // the number each place's tape carries, 0 none
+static volatile u32 held = PLACES;                                // the place where a tape of vtape's library stands, PLACES none
 static u32 look = PLACES;                                         // the next place whose number is read
 static u32 ready, off, waited;
 static u32 tables[2 * PLACES][2 + FUNCTIONS];                     // the file objects' functions, a table a side of a place
@@ -79,8 +91,9 @@ static u32 start_of(u32 pair, u32 side) {
 }
 static u32 pair_of(u32 place) { return place == kept.home ? 0u : place < kept.home ? place + 1u : place; }
 static bool owns(u32 place) { return kept.owner[place] == BROUGHT || (number[place] != 0 && number[place] == kept.owner[place]); }
-static u32 frames_of(u32 place, u32 side) { return owns(place) ? kept.frames[place][side] : 0u; }
+static u32 frames_of(u32 place, u32 side) { return place != held && owns(place) ? kept.frames[place][side] : 0u; }
 static u32 limit_of(u32 place, u32 side) {
+    if (place == held) return 0;
     const u32 other = frames_of(place, side ^ 1u), room = other < (u32)BOTH_FRAMES ? (u32)BOTH_FRAMES - other : 0u;
     return room < (u32)FACE_FRAMES ? room : (u32)FACE_FRAMES;
 }
@@ -125,6 +138,7 @@ static void keep_length(u32 place, u32 side, u32 frames) {
 static void length(u32 frames, u32 side) {
     if (here == NO) { stock_length(frames, side); return; }
     const u32 place = (u32)here;
+    if (place == held) { tell_lengths(); return; }                // not this tape's to change
     if (disk) { const u32 most = limit_of(place, side); if (frames > most) frames = most; }
     if (kept.owner[place] != number[place]) {                     // another tape's sides stood here: both are this one's now
         kept.owner[place] = number[place];
@@ -164,8 +178,10 @@ static int side_io(SideIo io, int part, u32 at, u32 bytes, u8* data) {
     }
     return (int)done;
 }
+// The recorder's few blocks before it stops, while the place is held: let go of.
+static bool kept_from(int part) { return (part == 8 || part == 9) && here != NO && (u32)here == held; }
 extern "C" int mixdowns_write(int part, u32 at, u32 bytes, u8* data) OP1F_NAMED("mixdowns_write");
-extern "C" int mixdowns_write(int part, u32 at, u32 bytes, u8* data) { return side_io(PART_WRITE, part, at, bytes, data); }
+extern "C" int mixdowns_write(int part, u32 at, u32 bytes, u8* data) { return kept_from(part) ? (int)bytes : side_io(PART_WRITE, part, at, bytes, data); }
 static u32 written_place(void);
 // The same from the computer. What is past the side's limit is let go of: it would stand on the other side's longer end.
 // With mtp mode fix the firmware has cut it before.
@@ -184,7 +200,7 @@ extern "C" int mixdowns_receive(int part, u32 at, u32 bytes, u8* data) {
     return side_io(PART_WRITE, part, at, bytes, data);
 }
 extern "C" int mixdowns_write_whole(int part, u32 at, u32 bytes, u8* data) OP1F_NAMED("mixdowns_write_whole");
-extern "C" int mixdowns_write_whole(int part, u32 at, u32 bytes, u8* data) { return side_io(SIDE_WRITE, part, at, bytes, data); }
+extern "C" int mixdowns_write_whole(int part, u32 at, u32 bytes, u8* data) { return kept_from(part) ? (int)bytes : side_io(SIDE_WRITE, part, at, bytes, data); }
 extern "C" int mixdowns_read_whole(int part, u32 at, u32 bytes, u8* data) OP1F_NAMED("mixdowns_read_whole");
 extern "C" int mixdowns_read_whole(int part, u32 at, u32 bytes, u8* data) { return side_io(SIDE_READ, part, at, bytes, data); }
 extern "C" int mixdowns_read(int part, u32 at, u32 bytes, u8* data) OP1F_NAMED("mixdowns_read");
@@ -236,25 +252,48 @@ static bool begin(void) {
 static void files_table(void);
 static void answer(void);
 
+// The place where vtape has a tape of its library, as its file cur.bin says (written before the tape is loaded). With the
+// partition read as the firmware has it vtape does not run, whatever the file says.
+static u32 vtape_place(void) {
+    static const char CUR[] = "user/pf/vtape/cur.bin";
+    struct { u32 mark, place, tape, sum; } now;
+    if (W(TAPE_READ) == (u32)TAPE_READ_STOCK || FILE_SIZE(CUR) != (int)sizeof now) return PLACES;
+    const int file = FILE_FOPEN(CUR, "rb");
+    if (file < 0) return PLACES;
+    const int got = FILE_READ(&now, 1, sizeof now, file);
+    FILE_FCLOSE(file);
+    if (got != (int)sizeof now || now.mark != (u32)VTAPE_MARK || now.place >= (u32)PLACES || now.tape == 0 || now.tape > (u32)VTAPES) return PLACES;
+    const u8* const b = (const u8*)&now;
+    u32 sum = 0x9e3779b9u;
+    for (u32 i = 0; i < sizeof now - 4u; ++i) sum = ((sum << 5) | (sum >> 27)) ^ (b[i] + 0x7f4a7c15u + i);
+    return sum == now.sum ? now.place : (u32)PLACES;
+}
+
 // The tape at `place` is loaded: its number read, or a new one given; then its pair and its lengths are the firmware's.
+// A tape of vtape's library gets no number, and the pair stays the place's own tape's.
 static void take(u32 place) {
     char text[16];
-    const int got = op1f_value_get(&op1f_card_tape_mixdowns, (unsigned)OP1F_KEEP_TAPE, 0, KEY, text, sizeof text);
-    if (got == OP1F_NOT_NOW) return;
-    u32 has = got > 0 && told != 2 ? number_in(text, got) : 0u;
-    if (!has) {
-        has = kept.next;
-        number_text(text, has);
-        const int set = op1f_value_set(&op1f_card_tape_mixdowns, (unsigned)OP1F_KEEP_TAPE, 0, KEY, text);
-        if (set == OP1F_NOT_NOW) return;
-        if (set != 0) op1f_log(2, LOG_FILE, 2, "tape mixdowns: number %u not kept with the tape (%d)", has, set);
-        kept.next = has + 1u;
-        dirty = 1;
+    const u32 aside = vtape_place();
+    u32 has = 0;
+    if (aside != place) {
+        const int got = op1f_value_get(&op1f_card_tape_mixdowns, (unsigned)OP1F_KEEP_TAPE, 0, KEY, text, sizeof text);
+        if (got == OP1F_NOT_NOW) return;
+        has = got > 0 && told != 2 ? number_in(text, got) : 0u;
+        if (!has) {
+            has = kept.next;
+            number_text(text, has);
+            const int set = op1f_value_set(&op1f_card_tape_mixdowns, (unsigned)OP1F_KEEP_TAPE, 0, KEY, text);
+            if (set == OP1F_NOT_NOW) return;
+            if (set != 0) op1f_log(2, LOG_FILE, 2, "tape mixdowns: number %u not kept with the tape (%d)", has, set);
+            kept.next = has + 1u;
+            dirty = 1;
+        }
+        if (kept.next <= has) { kept.next = has + 1u; dirty = 1; }
+        if (kept.owner[place] == BROUGHT) { kept.owner[place] = told == 2 ? 0u : has; dirty = 1; }
     }
-    if (kept.next <= has) { kept.next = has + 1u; dirty = 1; }
+    held = aside;
     number[place] = has;
-    if (kept.owner[place] == BROUGHT) { kept.owner[place] = told == 2 ? 0u : has; dirty = 1; }
-    if (kept.home == (u32)PLACES) { kept.home = place; kept.owner[place] = has; dirty = 1; }
+    if (kept.home == (u32)PLACES) { kept.home = place; kept.owner[place] = has ? has : BROUGHT; dirty = 1; }   // held: the place's own tape gets them when it comes back
     if (!ready) {                                                 // user/album.json not as last seen: the unit's own pair was recorded without the pack
         for (u32 s = 0; s < 2; ++s) if (kept.album[s] != W(LENGTHS + 4u * s)) {
             u32* const f = kept.frames[kept.home];
@@ -270,7 +309,8 @@ static void take(u32 place) {
     W(SIDE_AT) = 0;
     told = 0;
     look = 0;
-    op1f_log(3, LOG_FILE, 3, "tape mixdowns: tape %u, number %u, pair %u, A %u B %u", place + 1u, has, pair_of(place), W(LENGTHS), W(LENGTHS + 4u));
+    if (place == held) op1f_log(3, LOG_FILE, 5, "tape mixdowns: tape %u is one of vtape's: the sides there are kept for the place's own tape", place + 1u);
+    else op1f_log(3, LOG_FILE, 3, "tape mixdowns: tape %u, number %u, pair %u, A %u B %u", place + 1u, has, pair_of(place), W(LENGTHS), W(LENGTHS + 4u));
 }
 
 // ---- the groove being cut. TE drew it for the output page (rec_dot and trace0 to trace15 of output.svg), but left it above
@@ -373,7 +413,7 @@ extern "C" void mixdowns_frame(const Op1fFrame* now) {
     if (tape < 0 || tape >= (int)PLACES) return;
     if (told || tape != here) { if (at_rest()) take((u32)tape); return; }
     if (look < (u32)PLACES) {                                     // the other places' numbers, for their folders in the disk mode
-        if (look == (u32)here) { ++look; return; }
+        if (look == (u32)here || look == held) { ++look; return; }
         Op1fTapePlace p;
         char text[16];
         const int got = op1f_tape_place(&op1f_card_tape_mixdowns, look, KEY, &p, text, sizeof text);
@@ -423,7 +463,7 @@ static void claim(u32 place) {
 }
 static int side_open(u32* o, int mode) {
     const u32 place = place_of(o);
-    if (place >= (u32)PLACES || *(volatile u8*)(SIDE_PART + 16u) || *(volatile u8*)(SIDE_PART + 36u)) return 0;
+    if (place >= (u32)PLACES || place == held || *(volatile u8*)(SIDE_PART + 16u) || *(volatile u8*)(SIDE_PART + 36u)) return 0;
     turn_to(place);
     const int is = FILE_OPEN(o, mode);
     if (!is) { back(); return is; }
@@ -453,7 +493,7 @@ static void side_end(u32* o) { if (opened == o) opened = 0; FILE_END(o); back();
 static void side_delete(u32* o) { if (opened == o) opened = 0; FILE_DELETE(o); back(); }
 static void side_gone(u32* o) {                                   // deleted on the computer: its time is free again
     const u32 place = place_of(o);
-    if (place < (u32)PLACES && owns(place)) keep_length(place, side_named(o), 0);
+    if (place < (u32)PLACES && place != held && owns(place)) keep_length(place, side_named(o), 0);
 }
 
 // From mtp mode fix, while a WAV arrives: the most frames it may bring, or 0 for a file that is not a side. The firmware
@@ -492,7 +532,7 @@ extern "C" void* mixdowns_find(void* behaviour, const char* name) {
     if (!ready || !behaviour || !name) return 0;
     const u32 s = same(name, NAMES[0]) ? 0u : same(name, NAMES[1]) ? 1u : 2u;
     const int place = TAPE_PLACE(behaviour);
-    if (s == 2u || place < 0 || place >= (int)PLACES) return 0;
+    if (s == 2u || place < 0 || place >= (int)PLACES || (u32)place == held) return 0;
     u32* o = SIDE_FILE(behaviour, NAMES[s]);
     if (!o) return 0;
     o[0] = (u32)&tables[2 * place + (int)s][2];

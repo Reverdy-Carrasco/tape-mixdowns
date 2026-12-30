@@ -1,7 +1,7 @@
 {
   "about": "Each of the eight tapes has a mixdown side A and B of its own, up to 9:59 a side and twelve minutes together, shown in the tape's folder over MTP (tape_mixdowns.cpp). The two album partitions are moved, in the firmware's table in memory, to the pair of the tape loaded; the pairs stand in the part of the eMMC between tape 8 and the clipboard that nothing else uses. The output page shows the groove being cut, which TE drew and never used.",
   "name": "tape mixdowns",
-  "version": 6,
+  "version": 7,
   "interface": 1,
   "build": "build_tape_mixdowns",
   "sources": [
