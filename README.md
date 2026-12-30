@@ -51,7 +51,7 @@ The unit shows the two original sides again, six minutes each. The other sides s
 
 ## State
 
-**Version 7, 30 December 2026.** Version 7 adds the lock for vtape. Version 6 was validated on one OP-1 Field with a Linux computer: a side of more than seven minutes recorded, played to its end, copied out and copied into another tape.
+**Version 7, 30 December 2026.** It works on one OP-1 Field without vtape; the lock for vtape, new in this version, was only tested in the emulator. Version 6 was validated on the same unit with a Linux computer: a side of more than seven minutes recorded, played to its end, copied out and copied into another tape.
 
 Also tested in the [op1emu](https://github.com/atticusmas/op1emu) emulator:
 
