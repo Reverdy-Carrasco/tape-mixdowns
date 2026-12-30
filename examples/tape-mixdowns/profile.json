@@ -1,0 +1,158 @@
+{
+ "schema": 2,
+ "id": "op1f-1.7.3-tape-mixdowns",
+ "device": "OP-1 Field",
+ "firmware_version": "1.7.3+0",
+ "cpu": "bf703",
+ "about": [
+  "The ten places where the pack `tape mixdowns` changes OS 1.7.3+0 of the OP-1 Field. No byte of the firmware is in this file.",
+  "It has the form of open-field's profiles/op1f-1.7.3.json, which says what each field means.",
+  "module_base and reserved_bytes are the room for open-field's code, as its main profile names it: the pack is linked for the room behind the loader."
+ ],
+ "stock_sha256": "d134eb1ac7ad88e8370d988329cd5d7419f016005b1d269034f9cf7166fad0ec",
+ "stock_bytes": 2079016,
+ "module_base": "0x8d2e4234",
+ "reserved_bytes": 2097152,
+ "patches": [
+  {
+   "address": "0x8fcaf6ee",
+   "length": 8,
+   "sum": "0xcb3a38b3",
+   "group": "tape mixdowns",
+   "name": "In the function that fills a tape's folder in the disk mode: the load of the first file's name."
+  },
+  {
+   "address": "0x8fcbbacc",
+   "length": 8,
+   "sum": "0x85699708",
+   "group": "tape mixdowns",
+   "name": "The entry of the disk mode's search of a tape folder's file by its name."
+  },
+  {
+   "address": "0x8d4efb28",
+   "length": 8,
+   "sum": "0x92b9ceb2",
+   "group": "tape mixdowns",
+   "name": "The entry of the function that keeps the length of album side A."
+  },
+  {
+   "address": "0x8d4efbf0",
+   "length": 8,
+   "sum": "0x92b9ceb2",
+   "group": "tape mixdowns",
+   "name": "The entry of the function that keeps the length of album side B."
+  },
+  {
+   "address": "0x8d502200",
+   "length": 8,
+   "sum": "0x466b419a",
+   "group": "tape mixdowns",
+   "name": "In the album recorder's last step: the call that writes the rest of the take, with the two steps in front of it."
+  },
+  {
+   "address": "0x8d50235c",
+   "length": 8,
+   "sum": "0x1e9c18b5",
+   "group": "tape mixdowns",
+   "name": "In the album's service: the load of the partition's number, in front of the call that writes a piece of the take."
+  },
+  {
+   "address": "0x8d5023d0",
+   "length": 8,
+   "sum": "0xbb7982d9",
+   "group": "tape mixdowns",
+   "name": "In the album's service: the call that reads a piece to be played, with the two steps in front of it."
+  },
+  {
+   "address": "0x8d502080",
+   "length": 8,
+   "sum": "0x3c0f2f78",
+   "group": "tape mixdowns",
+   "name": "In the album's part of the sound: the load of the place where a side ends, six minutes."
+  },
+  {
+   "address": "0x8fcac5f4",
+   "length": 8,
+   "sum": "0xf74639c3",
+   "group": "tape mixdowns",
+   "name": "In MTP's read of a raw partition: the call of the partition read."
+  },
+  {
+   "address": "0x8fcac638",
+   "length": 8,
+   "sum": "0xff9eaa90",
+   "group": "tape mixdowns",
+   "name": "In MTP's write of a raw partition: the call of the partition write."
+  }
+ ],
+ "image": [],
+ "tables": [
+  {
+   "file": "examples/tape-mixdowns/tape_mixdowns_table.s",
+   "part": "tape mixdowns",
+   "symbol": "op1f_boot_table",
+   "entries": [
+    {
+     "address": "0x8fcaf6ee",
+     "form": "jump",
+     "target": "mixdowns_builder",
+     "does": "A jump to our stub, which adds the tape's recorded sides, then does the load and goes on."
+    },
+    {
+     "address": "0x8fcbbacc",
+     "form": "jump",
+     "target": "mixdowns_search",
+     "does": "A jump to our stub, which answers a file object for a side of ours; every other name goes on in the firmware's search."
+    },
+    {
+     "address": "0x8d4efb28",
+     "form": "jump",
+     "target": "mixdowns_length_a",
+     "does": "A jump to our stub: the length of the tape's own side A; for the unit's own pair the firmware goes on."
+    },
+    {
+     "address": "0x8d4efbf0",
+     "form": "jump",
+     "target": "mixdowns_length_b",
+     "does": "The same for side B."
+    },
+    {
+     "address": "0x8d502200",
+     "form": "jump",
+     "target": "mixdowns_take_end",
+     "does": "The write through ours, which knows where a long side goes on."
+    },
+    {
+     "address": "0x8d50235c",
+     "form": "jump",
+     "target": "mixdowns_take",
+     "does": "The load and the write, through ours."
+    },
+    {
+     "address": "0x8d5023d0",
+     "form": "jump",
+     "target": "mixdowns_play",
+     "does": "The read through ours."
+    },
+    {
+     "address": "0x8d502080",
+     "form": "jump",
+     "target": "mixdowns_limit",
+     "does": "The load of the side's own limit."
+    },
+    {
+     "address": "0x8fcac5f4",
+     "form": "call",
+     "target": "mixdowns_read",
+     "does": "The read through ours."
+    },
+    {
+     "address": "0x8fcac638",
+     "form": "call",
+     "target": "mixdowns_receive",
+     "does": "The write through ours."
+    }
+   ]
+  }
+ ]
+}
