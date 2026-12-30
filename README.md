@@ -9,6 +9,7 @@ An [open-field](https://github.com/LaP0573/open-field) pack for the OP-1 Field (
 - **Two sides for every tape.** The original OS has one side A and one side B for the whole unit. With the pack, the `COM` page shows the sides of the loaded tape.
 - **Longer sides.** Up to 9:59 each instead of six minutes, and up to 12:00 for both together. Recording stops at the limit.
 - **In the tape's folder.** In MTP mode, `side_a.wav` and `side_b.wav` are next to the tape's tracks. Copy them out, or copy your own in, for any tape, loaded or not.
+- **It takes no space from anything else.** Your tapes, presets and samples keep all their room. The mixdowns go into a part of the memory that the OS sets apart and leaves almost empty: one gigabyte, exactly two sides for each of the eight tapes. TE probably meant it for this.
 - **The groove being cut.** While you record, a red groove follows the sound and moves towards the centre of the record. TE drew it for the `COM` page, but left it just above the edge of the screen and never used it.
 
 <img src="screen.gif" alt="The COM page during a recording: the red line and groove move towards the centre" width="450">

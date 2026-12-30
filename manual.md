@@ -8,6 +8,8 @@ Each tape has its own two mixdowns, sides A and B. Load a tape, and the COM page
 - A side lasts up to **9:59**, both together up to **12:00**. Recording stops there.
 - While you record, a red groove follows the sound, and a red point moves towards the centre.
 
+The mixdowns take no space from your tapes, presets or samples. They use a part of the memory that the OS leaves empty.
+
 ## On the computer
 
 In MTP mode, the folder of a tape shows `side_a.wav` and `side_b.wav`.
